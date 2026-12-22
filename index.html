@@ -392,13 +392,51 @@ body{min-height:100vh}
 @media(max-width:635px){.hero{display:block;padding:18px}.hero img{position:absolute;right:4px;top:5px;width:29%;min-width:0}.hero h1{font-size:23px;max-width:73%}.hero p{font-size:13px}.hero .pill{display:inline-flex;margin-top:11px;font-size:12px;padding:7px 12px}.hero:before,.hero:after{display:none}#staffView .hero{display:block;min-height:0}#staffView h1{max-width:100%}#staffView .sectionhead{gap:10px}.chip{font-size:13px;padding:9px 10px}.navtrack input,.field input{font-size:16px}.stat{padding:13px}.stat b{font-size:23px}.sectionhead h2,h2{font-size:19px}.product .art{width:62px;height:60px}.item-title{font-size:16px}}
 @media(max-width:375px){.chip{font-size:12px;padding:8px}.product{padding:12px}.order{padding:14px}.hero h1{font-size:21px}.hero img{top:12px}.prodfoot .primary{padding-inline:13px}}
 @media(prefers-reduced-motion:reduce){.flying{display:none}html *{transition-duration:.01ms!important;animation-duration:.01ms!important;animation-delay:0s!important}}
-/* Les interactions restent fixes pendant la sélection. */
-html .product.arriving,html .product.picked,html .product:hover,html .product:active{animation:none;transform:none}
-html .product.arriving .art{animation:pastry-in .48s var(--ease) backwards;animation-delay:var(--lag,0ms)}
-html .product .art.popped{animation:pop-symbol .46s var(--ease)}
-html .product .option-row button:is(:hover,:active):not(:disabled),html .product .prodfoot button:is(:hover,:active):not(:disabled){transform:none}
+/* Les zones cliquables restent fixes, y compris pendant les clics rapides. */
+html .product:is(.arriving,.picked,:hover,:active),html .product :is(.pick-food,.option-row button,.prodfoot button):is(:hover,:active):not(:disabled){animation:none;transform:none}
 html .product .option-row button:hover{background:white}
-@keyframes pastry-in{from{transform:translateY(12px) scale(.85)}to{transform:none}}
+html .product .art,html .product .item-title,html .product .desc,html .product .pick-mark{pointer-events:none}
+html .product.arriving .art{animation:bakery-in .72s var(--ease) var(--lag,0ms) backwards}
+html .product.arriving :is(.item-title,.desc,.price){animation:label-in .58s var(--ease) var(--lag,0ms) backwards}
+html .product .art.popped{animation:pop-symbol .59s var(--ease)}
+.product:after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none}
+.product.picked:after{animation:choice-ring .65s var(--ease)}
+.product.picked .price{animation:price-rise .5s var(--ease)}
+.option-row button[aria-pressed=true]{animation:option-pick .37s var(--ease)}
+html .product button[data-add]{position:relative;overflow:hidden;isolation:isolate}
+[data-add]:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(105deg,transparent 25%,#ffffff52,transparent 75%);transform:translateX(-110%)}
+[data-add].sent:after{animation:sent-light .54s ease-out}
+html #bag-link.popped{animation:bag-glow .55s var(--ease)}
+html #bag-link.popped .ico{animation:pop-symbol .5s var(--ease)}
+html .chip.active{animation:option-pick .44s var(--ease)}
+html .hero.arriving img{animation:tray-slide .94s var(--ease) both}
+html .hero.arriving h1{animation:title-slide .76s var(--ease) backwards}
+html .hero.arriving p{animation:title-slide .76s .09s var(--ease) backwards}
+html .flying{box-shadow:0 7px 17px #123a7940,0 0 0 5px #c1dcff69;overflow:hidden}
+html .flying img{width:49px;height:49px}
+html .cartrow.arriving{animation:cart-in .48s var(--ease)}
+html .cartrow.picked{animation:none}
+html .cartrow.picked .cartname{animation:price-rise .45s var(--ease)}
+@keyframes bakery-in{
+ from{transform:translateY(calc(var(--dy,52px)*.76)) rotate(-14deg) scale(.68)}
+ 55%{transform:translateY(-6px) rotate(6deg) scale(1.12)}
+ 78%{transform:translateY(2px) rotate(-2deg) scale(.97)}
+ to{transform:none}
+}
+@keyframes label-in{from{transform:translateY(calc(var(--dy,52px)*.32))}to{transform:none}}
+@keyframes choice-ring{0%{box-shadow:0 0 0 0 #1354c689}100%{box-shadow:0 0 0 10px #1354c600}}
+@keyframes option-pick{from{box-shadow:inset 0 0 0 3px #669bff}to{box-shadow:inset 0 0 0 0 #669bff00}}
+@keyframes price-rise{35%{transform:translateY(-5px);color:#1354c6}75%{transform:translateY(1px)}}
+@keyframes sent-light{to{transform:translateX(115%)}}
+@keyframes bag-glow{40%{background:#c7dfff;box-shadow:0 0 0 6px #1354c620}}
+@keyframes tray-slide{from{transform:translateX(42%) rotate(8deg) scale(.78)}64%{transform:translateX(-5%) rotate(-3deg) scale(1.04)}to{transform:none}}
+@keyframes title-slide{from{transform:translateX(-26px)}to{transform:none}}
+@keyframes cart-in{from{transform:translateX(14px)}to{transform:none}}
+@media(hover:hover) and (pointer:fine){
+ html .product:hover .art{transform:translateY(-5px) rotate(-7deg) scale(1.08)}
+ html .product:hover .item-title{color:var(--blue)}
+ html .product:hover{box-shadow:0 10px 25px #123a791c}
+}
 </style>
 </head>
 <body class="cafe">
@@ -499,7 +537,10 @@ window.Motion = (() => {
       el.classList.remove(name);
       void el.offsetWidth;
     }
-    if (name === 'picked') el.classList.remove('arriving');
+    if (name === 'picked') {
+      clearTimeout(timers.arriving);
+      el.classList.remove('arriving');
+    }
     el.classList.add(name);
     clearTimeout(timers[name]);
     timers[name] = setTimeout(() => el.classList.remove(name), lifetime);
@@ -524,7 +565,7 @@ window.Motion = (() => {
   function enter(el, i, direction) {
     el.style.setProperty('--lag', Math.min(i,5) * 68 + 'ms');
     el.style.setProperty('--dy', (el.matches('.task,.cartrow,.timeline>div') ? 25 : 52) * direction + 'px');
-    run(el, 'arriving', 1040);
+    run(el, 'arriving', 1240);
   }
   // Use the viewport on every scroll frame. A card is rearmed after fully exiting.
   // All content stays visible if JS, animation or the observer is unavailable.
@@ -620,7 +661,9 @@ window.Motion = (() => {
       paintSelection();
     }
     if (!btn.hasAttribute('data-add')) return;
+    run(btn,'sent',580);
     pick(btn.dataset.add,false);
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
     const item = btn.closest('.product');
     const symbol = one('.art',item);
     const bag = one('#bag-link');
