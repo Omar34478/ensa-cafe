@@ -392,6 +392,13 @@ body{min-height:100vh}
 @media(max-width:635px){.hero{display:block;padding:18px}.hero img{position:absolute;right:4px;top:5px;width:29%;min-width:0}.hero h1{font-size:23px;max-width:73%}.hero p{font-size:13px}.hero .pill{display:inline-flex;margin-top:11px;font-size:12px;padding:7px 12px}.hero:before,.hero:after{display:none}#staffView .hero{display:block;min-height:0}#staffView h1{max-width:100%}#staffView .sectionhead{gap:10px}.chip{font-size:13px;padding:9px 10px}.navtrack input,.field input{font-size:16px}.stat{padding:13px}.stat b{font-size:23px}.sectionhead h2,h2{font-size:19px}.product .art{width:62px;height:60px}.item-title{font-size:16px}}
 @media(max-width:375px){.chip{font-size:12px;padding:8px}.product{padding:12px}.order{padding:14px}.hero h1{font-size:21px}.hero img{top:12px}.prodfoot .primary{padding-inline:13px}}
 @media(prefers-reduced-motion:reduce){.flying{display:none}html *{transition-duration:.01ms!important;animation-duration:.01ms!important;animation-delay:0s!important}}
+/* Les interactions restent fixes pendant la sélection. */
+html .product.arriving,html .product.picked,html .product:hover,html .product:active{animation:none;transform:none}
+html .product.arriving .art{animation:pastry-in .48s var(--ease) backwards;animation-delay:var(--lag,0ms)}
+html .product .art.popped{animation:pop-symbol .46s var(--ease)}
+html .product .option-row button:is(:hover,:active):not(:disabled),html .product .prodfoot button:is(:hover,:active):not(:disabled){transform:none}
+html .product .option-row button:hover{background:white}
+@keyframes pastry-in{from{transform:translateY(12px) scale(.85)}to{transform:none}}
 </style>
 </head>
 <body class="cafe">
